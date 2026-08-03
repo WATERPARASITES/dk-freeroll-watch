@@ -52,6 +52,7 @@ jobs:
           python dk_freeroll_watch.py --once \
             --sports NFL NBA MLB NHL GOLF CFB \
             --min-prize 1 \
+            --debug \
             --ntfy "$NTFY_TOPIC"
 
       - name: Save state
