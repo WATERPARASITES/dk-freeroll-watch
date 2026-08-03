@@ -186,7 +186,7 @@ def notify(contests, ntfy_topic=None, discord_webhook=None, session=None):
             print(f"[warn] discord push failed: {e}", file=sys.stderr)
 
 
-def scan(sports, min_prize, seen, session):
+def scan(sports, min_prize, seen, session, debug=False):
     found = []
     for sport in sports:
         try:
@@ -197,6 +197,14 @@ def scan(sports, min_prize, seen, session):
         except json.JSONDecodeError:
             print(f"[warn] {sport}: non-JSON response (blocked or geo-gated?)", file=sys.stderr)
             continue
+
+        if debug:
+            fees = sorted({to_float(pick(x, "entry_fee"), -1.0) for x in contests})
+            print(f"[debug] {sport}: {len(contests)} contests | cheapest entry fees: {fees[:8]}")
+            if contests:
+                sample = contests[0]
+                print(f"[debug] {sport}: sample keys = {sorted(sample.keys())}")
+                print(f"[debug] {sport}: parsed sample = {normalize(sample, sport)}")
 
         for c in contests:
             if not is_freeroll(c, min_prize):
@@ -221,6 +229,8 @@ def main():
     p.add_argument("--ntfy", help="ntfy.sh topic for phone push notifications.")
     p.add_argument("--discord", help="Discord webhook URL.")
     p.add_argument("--reset", action="store_true", help="Clear the seen-contest state first.")
+    p.add_argument("--debug", action="store_true",
+                   help="Print contest counts and a parsed sample per sport.")
     args = p.parse_args()
 
     if args.reset and STATE_FILE.exists():
@@ -232,7 +242,7 @@ def main():
 
     while True:
         stamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        found = scan(args.sports, args.min_prize, seen, session)
+        found = scan(args.sports, args.min_prize, seen, session, debug=args.debug)
         if found:
             found.sort(key=lambda c: c["start_utc"] or "")
             notify(found, args.ntfy, args.discord, session)
@@ -240,6 +250,7 @@ def main():
             save_seen(seen)
         else:
             print(f"[{stamp}] no new freerolls ({len(seen)} tracked)", flush=True)
+        save_seen(seen)
 
         if interval <= 0:
             break
