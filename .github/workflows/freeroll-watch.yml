@@ -1,0 +1,62 @@
+# Save this at .github/workflows/freeroll-watch.yml in your repo.
+# Put dk_freeroll_watch.py at the repo root.
+#
+# Setup:
+#   1. Create a private GitHub repo, add both files.
+#   2. Install the "ntfy" app on your phone, subscribe to a random topic
+#      name (e.g. dk-freerolls-a7f3k9x2 — treat it like a password, anyone
+#      who guesses it can read your alerts).
+#   3. Repo Settings > Secrets and variables > Actions > New repository secret
+#      Name: NTFY_TOPIC   Value: your topic name
+#   4. Actions tab > enable workflows. Done.
+
+name: DK Freeroll Watch
+
+on:
+  schedule:
+    # Every 30 minutes. GitHub cron is UTC and often runs a few minutes late.
+    - cron: "*/30 * * * *"
+  workflow_dispatch: {}   # lets you tap "Run workflow" manually from the phone
+
+concurrency:
+  group: freeroll-watch
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install deps
+        run: pip install requests
+
+      # Restore the "already alerted" state so you don't get repeat pings.
+      - name: Restore state
+        uses: actions/cache/restore@v4
+        with:
+          path: dk_freerolls_seen.json
+          key: freeroll-state-${{ github.run_id }}
+          restore-keys: |
+            freeroll-state-
+
+      - name: Scan
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          python dk_freeroll_watch.py --once \
+            --sports NFL NBA MLB NHL GOLF CFB \
+            --min-prize 1 \
+            --ntfy "$NTFY_TOPIC"
+
+      - name: Save state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: dk_freerolls_seen.json
+          key: freeroll-state-${{ github.run_id }}
