@@ -201,20 +201,25 @@ def scan(sports, min_prize, seen, session, debug=False):
         if debug:
             fees = sorted({to_float(pick(x, "entry_fee"), -1.0) for x in contests})
             print(f"[debug] {sport}: {len(contests)} contests | cheapest entry fees: {fees[:8]}")
-            zeros = [x for x in contests
-                     if to_float(pick(x, "entry_fee"), -1.0) == 0.0]
-            print(f"[debug] {sport}: {len(zeros)} contests with $0 entry fee")
-            for z in zeros[:6]:
-                print("[debug]   " + json.dumps({
-                    "n": pick(z, "name"),
-                    "po": pick(z, "po") if "po" in z else pick(z, "prize_pool"),
-                    "tix": z.get("tix"),
-                    "fwt": z.get("fwt"),
-                    "freeWithCrowns": z.get("freeWithCrowns"),
-                    "freeWithCrownCash": z.get("freeWithCrownCash"),
-                    "crownAmount": z.get("crownAmount"),
-                    "attr": z.get("attr"),
-                }, default=str)[:400])
+            try:
+                zeros = [x for x in contests
+                         if to_float(pick(x, "entry_fee"), -1.0) == 0.0]
+                print(f"[debug] {sport}: {len(zeros)} contests with $0 entry fee")
+                for z in zeros[:8]:
+                    print("[debug]   " + json.dumps({
+                        "n": z.get("n"),
+                        "po": z.get("po"),
+                        "m": z.get("m"),
+                        "nt": z.get("nt"),
+                        "tix": z.get("tix"),
+                        "fwt": z.get("fwt"),
+                        "freeWithCrowns": z.get("freeWithCrowns"),
+                        "freeWithCrownCash": z.get("freeWithCrownCash"),
+                        "crownAmount": z.get("crownAmount"),
+                        "attr": z.get("attr"),
+                    }, default=str)[:500])
+            except Exception as e:
+                print(f"[debug] {sport}: debug dump failed ({e})", file=sys.stderr)
 
         for c in contests:
             if not is_freeroll(c, min_prize):
