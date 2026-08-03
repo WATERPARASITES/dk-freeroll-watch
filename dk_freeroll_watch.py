@@ -201,10 +201,20 @@ def scan(sports, min_prize, seen, session, debug=False):
         if debug:
             fees = sorted({to_float(pick(x, "entry_fee"), -1.0) for x in contests})
             print(f"[debug] {sport}: {len(contests)} contests | cheapest entry fees: {fees[:8]}")
-            if contests:
-                sample = contests[0]
-                print(f"[debug] {sport}: sample keys = {sorted(sample.keys())}")
-                print(f"[debug] {sport}: parsed sample = {normalize(sample, sport)}")
+            zeros = [x for x in contests
+                     if to_float(pick(x, "entry_fee"), -1.0) == 0.0]
+            print(f"[debug] {sport}: {len(zeros)} contests with $0 entry fee")
+            for z in zeros[:6]:
+                print("[debug]   " + json.dumps({
+                    "n": pick(z, "name"),
+                    "po": pick(z, "po") if "po" in z else pick(z, "prize_pool"),
+                    "tix": z.get("tix"),
+                    "fwt": z.get("fwt"),
+                    "freeWithCrowns": z.get("freeWithCrowns"),
+                    "freeWithCrownCash": z.get("freeWithCrownCash"),
+                    "crownAmount": z.get("crownAmount"),
+                    "attr": z.get("attr"),
+                }, default=str)[:400])
 
         for c in contests:
             if not is_freeroll(c, min_prize):
